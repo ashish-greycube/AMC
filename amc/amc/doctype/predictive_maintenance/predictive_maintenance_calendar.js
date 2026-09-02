@@ -1,13 +1,13 @@
 frappe.views.calendar["Predictive Maintenance"] = {
-	field_map: {
-		start: "scheduled_date",
-		end: "scheduled_end_date",
-		id: "name",
-		title: "subject",
-        tooltip: "subject",	
-		allDay: "allDay",
-		color: "color",
-	},
+    field_map: {
+        start: "scheduled_date",
+        end: "scheduled_end_date",
+        id: "name",
+        title: "subject",
+        tooltip: "subject",
+        allDay: "allDay",
+        color: "color",
+    },
     get_css_class: function (data) {
         console.log(data)
         if (data.color === "#fff200") {
@@ -20,6 +20,6 @@ frappe.views.calendar["Predictive Maintenance"] = {
             return "blue";
         }
     },
-	gantt: true,
-    get_events_method: "frappe.desk.calendar.get_events",
+    gantt: true,
+    get_events_method: "amc.api.get_events",
 };

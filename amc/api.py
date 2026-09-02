@@ -267,3 +267,40 @@ def update_status_on_cancel_of_mv(self, method=None):
         predictive_doc.completion_status = status
         predictive_doc.color = '#449CF0'
         predictive_doc.save()
+
+import json
+from datetime import date
+@frappe.whitelist()
+def get_events(
+	doctype: str,
+	start: date,
+	end: date,
+	field_map: str,
+	filters: str | None = None,
+	fields: str | list[str] | None = None,
+):
+	field_map = frappe._dict(json.loads(field_map))
+	fields = frappe.parse_json(fields)
+
+	doc_meta = frappe.get_meta(doctype)
+	for d in doc_meta.fields:
+		if d.fieldtype == "Color":
+			field_map.update({"color": d.fieldname})
+
+	filters = json.loads(filters) if filters else []
+
+	if not fields:
+		fields = [field_map.start, field_map.end, field_map.title, "name"]
+
+	if field_map.color:
+		fields.append(field_map.color)
+
+	start_date = "ifnull({}, '0001-01-01 00:00:00')".format(field_map.start)
+	end_date = "ifnull({}, '2199-12-31 00:00:00')".format(field_map.end)
+
+	filters += [
+		[doctype, start_date, "<=", str(end)],
+		[doctype, end_date, ">=", str(start)],
+	]
+	fields = list({field for field in fields if field})
+	return frappe.get_list(doctype, fields=fields, filters=filters)
