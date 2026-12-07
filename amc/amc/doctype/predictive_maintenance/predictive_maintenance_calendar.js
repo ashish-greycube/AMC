@@ -9,7 +9,6 @@ frappe.views.calendar["Predictive Maintenance"] = {
         color: "color",
     },
     get_css_class: function (data) {
-        console.log(data)
         if (data.color === "#fff200") {
             return "yellow";
         }

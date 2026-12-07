@@ -107,7 +107,6 @@ frappe.ui.form.on("Maintenance Schedule", {
 frappe.ui.form.on("Maintenance Schedule Detail", {
     update_btn(frm, cdt, cdn) {
         let row = locals[cdt][cdn]
-        console.log(row)
         let d = new frappe.ui.Dialog({
             title: 'Enter New Details',
             fields: [

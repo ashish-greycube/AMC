@@ -240,10 +240,8 @@ def validate_dates_of_schedule_table(self, method=None):
 
 def update_status_on_submit_of_mv(self, method=None):
     status = self.completion_status
-    print()
     schedule_item_reference = self.purposes[0].maintenance_schedule_detail
     predictive_doc = frappe.get_doc("Predictive Maintenance", {'maintenance_schedule_item_reference': schedule_item_reference})
-    print(predictive_doc.name)
     if predictive_doc != None:
         # frappe.db.set_value("Predictive Maintenance", predictive_doc, 'completion_status', status)
         predictive_doc.completion_status = status
@@ -270,6 +268,8 @@ def update_status_on_cancel_of_mv(self, method=None):
 
 import json
 from datetime import date
+
+from frappe.query_builder.functions import IfNull
 @frappe.whitelist()
 def get_events(
 	doctype: str,
@@ -295,12 +295,14 @@ def get_events(
 	if field_map.color:
 		fields.append(field_map.color)
 
-	start_date = "ifnull({}, '0001-01-01 00:00:00')".format(field_map.start)
-	end_date = "ifnull({}, '2199-12-31 00:00:00')".format(field_map.end)
+	# v16 does not allow raw SQL in filter fieldnames, so use query builder
+	dt = frappe.qb.DocType(doctype)
+	start_date = IfNull(dt[field_map.start], "0001-01-01 00:00:00")
+	end_date = IfNull(dt[field_map.end], "2199-12-31 00:00:00")
 
 	filters += [
-		[doctype, start_date, "<=", str(end)],
-		[doctype, end_date, ">=", str(start)],
+		[start_date, "<=", str(end)],
+		[end_date, ">=", str(start)],
 	]
 	fields = list({field for field in fields if field})
 	return frappe.get_list(doctype, fields=fields, filters=filters)
