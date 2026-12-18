@@ -315,7 +315,8 @@ def add_sidebar_items():
         "type": "Link",
         "label": "Maintenance Calendar View",
         "link_type": "URL",
-        "url": "/desk/amc/predictive-maintenance/view/calendar/default",
+        # no "amc/" here: Frappe adds the current sidebar's name to /desk/ links itself
+        "url": "/desk/predictive-maintenance/view/calendar/default",
         "icon": "calendar-days",
     })
 
