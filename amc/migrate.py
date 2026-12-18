@@ -283,3 +283,60 @@ def after_migrate():
     for dt, fields in custom_fields.items():
         print("*******\n %s: " % dt, [d.get("fieldname") for d in fields])
     create_custom_fields(custom_fields)
+
+    add_sidebar_items()
+    show_my_space_for_private_workspace_owners()
+
+
+def show_my_space_for_private_workspace_owners():
+    # v16 lists private workspaces only under User menu > My Space, which is off by default
+    owners = frappe.get_all(
+        "Workspace", filters={"public": 0, "for_user": ["is", "set"]}, pluck="for_user", distinct=True
+    )
+    users = frappe.get_all(
+        "User", filters={"name": ["in", owners], "show_my_space": 0}, pluck="name"
+    ) if owners else []
+
+    for user in users:
+        frappe.db.set_value("User", user, "show_my_space", 1, update_modified=False)
+        frappe.clear_cache(user=user)
+
+
+def add_sidebar_items():
+    add_sidebar_item("Leaves", after_label="Leave Allocation", item={
+        "type": "Link",
+        "label": "Compensatory Leave Request",
+        "link_type": "DocType",
+        "link_to": "Compensatory Leave Request",
+        "icon": "calendar-plus",
+        "child": 1,
+    })
+    add_sidebar_item("Support", after_label="Maintenance Visit", item={
+        "type": "Link",
+        "label": "Maintenance Calendar View",
+        "link_type": "URL",
+        "url": "/desk/amc/predictive-maintenance/view/calendar/default",
+        "icon": "calendar-days",
+    })
+
+
+def add_sidebar_item(sidebar_name, after_label, item):
+    # Write rows directly: saving a standard sidebar in developer mode exports it into its app.
+    if not frappe.db.exists("Sidebar", sidebar_name):
+        return
+    if frappe.db.exists("Sidebar Item", {"parent": sidebar_name, "label": item["label"]}):
+        return
+
+    sidebar = frappe.get_doc("Sidebar", sidebar_name)
+    after_idx = next(
+        (row.idx for row in sidebar.items if row.label == after_label), len(sidebar.items)
+    )
+
+    for row in sidebar.items:
+        if row.idx > after_idx:
+            row.db_set("idx", row.idx + 1, update_modified=False)
+
+    new_row = sidebar.append("items", item)
+    new_row.idx = after_idx + 1
+    new_row.db_insert()
+    frappe.clear_cache()
